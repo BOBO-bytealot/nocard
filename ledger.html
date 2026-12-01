@@ -680,10 +680,9 @@ const FIELDS = [
   {k:"amount",      label:"原币金额", icon:"coin",   type:"num", step:0.01},
   {k:"fx",          label:"汇率",     icon:"coin",   type:"num", step:0.000001},
   {k:"channel",     label:"渠道",     icon:"arrow",  type:"text"},
-  {k:"party",       label:"对象",     icon:"person", type:"text"},
+  {k:"party",       label:"🚗车主",  icon:"person", type:"text"},
   {k:"beneficiary", label:"归属",     icon:"person", type:"text"},
   {k:"payer",       label:"垫付",     icon:"person", type:"text"},
-  {k:"type",        label:"类型",     icon:"type",   type:"enum", opts:()=>[{v:"buy",t:"购买"},{v:"fee",t:"费用"},{v:"resale",t:"回款"}]},
   {k:"pay_status",  label:"付款",     icon:"status", type:"enum", opts:()=>[{v:"unpaid",t:"未付"},{v:"paid",t:"已付"},{v:"na",t:"—"}]},
   {k:"ship_status", label:"到货",     icon:"check",  type:"enum", opts:()=>[{v:"pending",t:"未到"},{v:"arrived",t:"已到"},{v:"na",t:"—"}]},
   {k:"eta",         label:"预计发货", icon:"date",   type:"date"},
@@ -1011,17 +1010,17 @@ function renderDetail(){
   if(fBatch!=="ALL") chips.push(`<span class="filter-chip">批次：${esc(fBatch)}<button data-act="clear-batch">×</button></span>`);
   setHTML("filter-chips",chips.join(""));
   setHTML("detail",`<thead><tr>
-    <th>日期</th><th>系列</th><th>批次</th><th>成员</th><th>商品</th><th class="num">数量</th><th class="num">金额</th>
-    <th>渠道</th><th>对象</th><th>归属</th><th>付款</th><th>到货</th></tr></thead><tbody>`+
+    <th>日期</th><th>商品</th><th class="num">价格</th><th>成员</th><th>系列</th><th>批次</th><th class="num">数量</th>
+    <th>渠道</th><th>🚗车主</th><th>归属</th><th>付款</th><th>到货</th></tr></thead><tbody>`+
     rows.map(r=>`<tr class="click" data-id="${esc(r.id)}" title="点击查看/编辑完整详情">
       <td class="mono" style="white-space:nowrap">${r.date?r.date:(r.recorded?"~"+r.recorded:"—")}</td>
+      <td class="cell-item" title="${esc(r.item)}">${esc(r.item)}${r.breakdown?" <span style='color:var(--faint);font-size:12px'>"+r.breakdown.map(b=>(b.role?b.role+"("+mname(b.member)+")":mname(b.member))+"×"+b.qty).join(" ")+"</span>":""}</td>
+      <td class="num">${isResale(r)?"<span style='color:var(--green)'>+"+yen(r.cny)+"</span>":yen(r.cny)}${r.currency!=="CNY"?`<span style="color:var(--faint);font-size:11px"> ${esc(r.currency)} ${Number(r.amount).toLocaleString()}</span>`:""}</td>
+      <td class="cell-nw">${r.member?esc(mname(r.member)):(r.breakdown?esc(r.breakdown.map(b=>b.role||mname(b.member)).join("/")):"—")}</td>
       <td style="white-space:nowrap"><span class="dot" style="background:${SCOLOR[r.series]||'#888'}"></span>${esc(SLABEL[r.series]||r.series)}</td>
       <td class="cell-batch" title="${esc(r.batch)||''}">${esc(r.batch)||"—"}</td>
-      <td class="cell-nw">${r.member?esc(mname(r.member)):(r.breakdown?esc(r.breakdown.map(b=>b.role||mname(b.member)).join("/")):"—")}</td>
-      <td class="cell-item" title="${esc(r.item)}">${esc(r.item)}${r.breakdown?" <span style='color:var(--faint);font-size:12px'>"+r.breakdown.map(b=>(b.role?b.role+"("+mname(b.member)+")":mname(b.member))+"×"+b.qty).join(" ")+"</span>":""}</td>
       <td class="num">${r.qty||""}${esc(r.unit||"")}</td>
-      <td class="num">${isResale(r)?"<span style='color:var(--green)'>+"+yen(r.cny)+"</span>":yen(r.cny)}${r.currency!=="CNY"?`<span style="color:var(--faint);font-size:11px"> ${esc(r.currency)} ${Number(r.amount).toLocaleString()}</span>`:""}</td>
-      <td class="cell-ch" title="${esc(r.channel)||''}">${esc(r.channel)}</td><td class="cell-nw">${esc(r.party)}</td>
+      <td class="cell-ch" title="${esc(r.channel)||''}">${esc(r.channel)}</td><td class="cell-nw">${esc(r.party)||"—"}</td>
       <td class="cell-nw">${r.beneficiary==="me"?"我":esc(r.beneficiary)}</td>
       <td><span class="tag ${r.pay_status==="paid"?"t-paid":r.pay_status==="unpaid"?"t-unpaid":"t-na"} toggle" data-id="${esc(r.id)}" data-f="pay_status" title="点击切换 未付／已付">${PAY_LBL[r.pay_status]||"—"}</span></td>
       <td><span class="tag ${shipState(r)==="over"?"t-over":r.ship_status==="arrived"?"t-arrived":r.ship_status==="pending"?"t-pending":"t-na"} toggle" data-id="${esc(r.id)}" data-f="ship_status" title="点击切换 未到／已到">${shipTxt(r)}</span></td></tr>`).join("")+
@@ -1244,10 +1243,6 @@ function addFormHTML(p){
     </div>
     <div class="calc">互相代购时两边各记各的，不用手工抵账 —— 「往来对象」卡片会自动算净额。填 me = 我。</div>
     <label>系列</label><select class="ed" id="f-series">${sopts}</select>
-    <label>类型</label><select class="ed" id="f-type">
-      <option value="buy" ${(p.type||"buy")==="buy"?"selected":""}>购买</option>
-      <option value="fee" ${p.type==="fee"?"selected":""}>费用（邮费 / 代购费）</option>
-      <option value="resale" ${p.type==="resale"?"selected":""}>回款（转卖）</option></select>
     <label>商品 *</label><input class="ed" id="f-item" placeholder="例：PB（Target特典）REV版" value="${esc(p.item||"")}">
     <label>成员</label><input class="ed" id="f-member" placeholder="可留空，如 WOOZI" value="${esc(p.member||"")}">
     <label>批次</label><input class="ed" id="f-batch" placeholder="例：Target特典 / 拼车批次" value="${esc(p.batch||"")}">
@@ -1262,7 +1257,7 @@ function addFormHTML(p){
       <input class="ed" id="f-cny" type="number" step="0.01" placeholder="人民币" value="${num2(p.cny)}"></div>
     <div class="calc" id="f-calc"></div>
     <label>渠道</label><input class="ed" id="f-channel" placeholder="拼车 / 直购 / WVS / 代购 / 快闪" value="${esc(p.channel||"")}">
-    <label>对象</label><input class="ed" id="f-party" list="people-list" placeholder="车主 / 代购名，可留空" value="${esc(p.party||"")}">
+    <label>🚗车主</label><input class="ed" id="f-party" list="people-list" placeholder="拼车填车主；自己买的留空" value="${esc(p.party||"")}">
     <label>归属（归谁）</label><input class="ed" id="f-beneficiary" list="people-list" value="${esc(p.beneficiary||"me")}">
     <label>垫付（谁付的）</label><input class="ed" id="f-payer" list="people-list" value="${esc(p.payer||"me")}">
     <div class="calc">对象 / 归属 / 垫付都能下拉选常用的人（也可手输）。<b>填 me = 我</b>；归属填别人 = 替 TA 代买，不算你的消费；垫付填别人 = 你欠 TA 钱。</div>
@@ -1303,8 +1298,7 @@ function syncAddDefaults(){
   const ben = document.getElementById("f-beneficiary").value.trim();
   const pay = document.getElementById("f-payer").value.trim();
   document.getElementById("f-pay").value = (ben==="me" && pay==="me") ? "paid" : "unpaid";
-  const t = document.getElementById("f-type").value;
-  document.getElementById("f-ship").value = (t==="buy") ? "pending" : "na";
+  document.getElementById("f-ship").value = "pending";
 }
 function openAdd(preset){
   const p = preset || {};
@@ -1318,7 +1312,6 @@ function openAdd(preset){
   });
   ["f-payer","f-beneficiary"].forEach(id=>
     document.getElementById(id).addEventListener("input", syncAddDefaults));
-  document.getElementById("f-type").addEventListener("change", syncAddDefaults);
   const dirc = document.getElementById("f-dir");
   dirc && dirc.addEventListener("click", e=>{
     const c = e.target.closest("[data-dir]"); if(!c) return;
@@ -1359,7 +1352,7 @@ function collectAdd(){
     currency: cur, amount, fx, cny,
     channel: v("f-channel")||null, party: v("f-party")||null,
     beneficiary: v("f-beneficiary")||"me", payer: v("f-payer")||"me",
-    type: g("f-type").value, pay_status: g("f-pay").value, ship_status: g("f-ship").value,
+    type: "buy", pay_status: g("f-pay").value, ship_status: g("f-ship").value,
     eta: v("f-eta")||null, status:"active", breakdown:null, note: v("f-note")||null
   };
 }
@@ -1515,7 +1508,7 @@ const footEl=getEl("foot");
 if(footEl) footEl.innerHTML=
   "<b>看板</b>：默认打开是整理好的仓库货架（按成员 / 按系列）；「还要补的」一行 = 一趟车；查账按人看净额。<br>"+
   "<b>明细流水</b>：点顶部「明细流水」才打开，是逐条凭证，按一次下单能一次筛出这一单。<br>"+
-  "<b>改状态</b>：明细流水里的「付款／到货」标签点一下直接切换；点整行可打开详情改全部 21 个字段。<br>"+
+  "<b>改状态</b>：明细流水里的「付款／到货」标签点一下直接切换；点整行可打开详情改字段。<br>"+
   "<b>记新账</b>：点右上「＋ 新增消费」或右下角悬浮按钮。<br>"+
   "<b>保存</b>：用 <code>python3 serve.py</code> 打开时自动写回 <code>data/ledger.json</code> 并重建看板；双击打开请点「下载」覆盖后跑 <code>python3 build.py</code>。";
 
